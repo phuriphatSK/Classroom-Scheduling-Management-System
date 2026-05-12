@@ -1,0 +1,68 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: schedule_postgres
+
+    restart: always
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-schedule_db}
+
+    ports:
+      - '5432:5432'
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # [เพิ่ม] healthcheck ให้ backend รอ postgres พร้อมก่อนเริ่ม
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+
+    container_name: schedule_backend
+
+    ports:
+      - '5000:5000'
+
+    # [แก้ไข] ใช้ condition: service_healthy เพื่อรอ postgres จริงๆ
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-schedule_db}
+      PORT: 5000
+
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./frontend
+
+    container_name: schedule_frontend
+
+    ports:
+      - '5173:5173'
+
+    depends_on:
+      - backend
+
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:

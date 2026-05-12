@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Subject {
+  id           String   @id @default(uuid())
+
+  subjectKey   String
+  subjectCode  String
+  subjectName  String
+
+  section      String?
+  room         String?
+
+  dayOfWeek    String
+
+  startTime    String
+  endTime      String
+
+  instructors  SubjectInstructor[]
+
+  createdAt    DateTime @default(now())
+}
+
+model Instructor {
+  id        String @id @default(uuid())
+
+  name      String @unique
+
+  subjects  SubjectInstructor[]
+}
+
+model SubjectInstructor {
+  subjectId     String
+  instructorId  String
+
+  subject        Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  instructor     Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+
+  @@id([subjectId, instructorId])
+}
